@@ -1,0 +1,14 @@
+# Keep the upload to Fly small: only what the Dockerfile copies.
+.git
+.venv
+**/__pycache__
+**/node_modules
+web/dist
+tests
+data/source
+data/*.tmp*
+*.db.tmp
+.env
+.env.*
+*.pem
+*.key

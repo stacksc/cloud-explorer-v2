@@ -1,0 +1,323 @@
+# Command → NIST SP 800-53 Rev. 5 control rules
+#
+# How a rule matches: every entry in `words` lists alternatives ("a|b|c"); a command matches when
+# each entry has at least one word in the command's name (its path, e.g. "ec2 authorize-security-group-ingress"
+# → ec2, authorize, security, group, ingress). Words are compared lower-case with a trailing plural "s" removed.
+# Optional: `not` = words that block the rule; `providers` = limit to some clouds.
+#
+# Status: these rules were drafted by an AI assistant from control titles and statements and have NOT
+# been reviewed by a compliance professional. Treat every mapping as "rule, unreviewed" until a person
+# accepts it in control_reviews.csv. A command no rule matches gets no control, on purpose.
+
+[verbs]
+change = "create|update|put|set|modify|enable|disable|delete|remove|attach|detach|associate|disassociate|add|apply|replace|change|assign|grant|revoke|authorize|register|deregister|import|deploy|patch|reset|rotate|configure|upsert|edit|new|rm|terminate|start|stop|link|unlink|bind|unbind"
+read = "list|ls|describe|show|get|search|query|lookup|view|download|export|read|tail|filter|lookup"
+
+# ───────────────────────── Access control & identity ─────────────────────────
+
+[[rule]]
+id = "accounts"
+reason = "Creates, changes or removes user, group or service accounts"
+controls = ["AC-2", "IA-4"]
+words = ["user|group|account|member|principal|serviceaccount|identity", "@change"]
+services = "iam|ram|identity|ad|sso|identitystore|cognito|organizations|account|resourcemanager|sl"
+not = "billing|budget|cost|usage|storage|sas|batch|media|ams|cosmosdb|automation|region|setting|kmsi|request|contact|preference"
+
+[[rule]]
+id = "permissions"
+reason = "Grants, changes or removes permissions, roles or policies that decide who can do what"
+controls = ["AC-3", "AC-6"]
+words = ["role|policy|permission|binding|assignment|privilege|acl|grant|entitlement", "@change"]
+not = "scaling|autoscaling|lifecycle|retention|backup|replication|cache|alert|alarm|patch|routing|cdn|sql|traffic|insight|budget"
+
+[[rule]]
+id = "access-review"
+reason = "Reads who has access (users, roles, policies), which supports reviewing accounts and privileges"
+controls = ["AC-2", "AC-6"]
+words = ["user|role|policy|permission|binding|assignment|access", "@read"]
+services = "iam|ram|identity|ad|sso|identitystore|accessanalyzer|role|authorization|policy"
+
+[[rule]]
+id = "mfa"
+reason = "Manages multi-factor authentication devices or settings"
+controls = ["IA-2", "IA-5"]
+words = ["mfa|totp|otp|factor"]
+
+[[rule]]
+id = "credentials"
+reason = "Creates, rotates or removes passwords, access keys or other credentials"
+controls = ["IA-5"]
+words = ["password|credential|accesskey|apikey|loginprofile|login|sshkey|ssh|keypair|pair", "@change"]
+not = "kms|keyvault|vault|certificate|usage|capture|chap|sql|plan"
+
+[[rule]]
+id = "federation"
+reason = "Configures single sign-on or federation with an external identity provider"
+controls = ["IA-2", "IA-8"]
+words = ["saml|oidc|federation|federated|sso|openid"]
+
+[[rule]]
+id = "sessions"
+reason = "Ends, signs out or limits user sessions"
+controls = ["AC-12"]
+words = ["session", "terminate|delete|revoke|end|signout|logout|disconnect|stop"]
+
+[[rule]]
+id = "remote-access"
+reason = "Opens or manages remote administrative access (SSH, RDP, bastion, serial console, sessions)"
+controls = ["AC-17"]
+words = ["ssh|rdp|bastion|bastionhost|serial|sessionmanager"]
+not = "vpn|ipsec|script|migration|git|cluster|key|keys|sshkey"
+
+[[rule]]
+id = "admin-sessions"
+reason = "Starts, resumes or ends an interactive administrative session on a machine"
+controls = ["AC-17"]
+words = ["session", "start|resume|terminate"]
+services = "ssm|bastion|bastionhost|compute|ec2instanceconnect|ecs|oslogin"
+
+[[rule]]
+id = "public-access"
+reason = "Controls whether a resource is publicly or anonymously accessible"
+controls = ["AC-3", "AC-22"]
+words = ["public|anonymous|publicaccess|publicaccessblock|ispublic", "access|block|acl|policy|bucket|blob|container|object|share|sharing|read|accessblock|publicaccessblock"]
+not = "ip|publicip|address|key|connection|endpoint|dns|zone|network|cloud|domain|scan|image"
+
+# ───────────────────────── Audit & logging ─────────────────────────
+
+[[rule]]
+id = "audit-config"
+reason = "Turns on, changes or stops audit logging (trails, diagnostic settings, access or flow logs)"
+controls = ["AU-2", "AU-12"]
+words = ["trail|cloudtrail|actiontrail|audit|auditlog|diagnostic|flowlog|logging|accesslog", "@change"]
+not = "workflow|dataflow|stepfunction|approval|order|live|media|audio|video|content|moderation|green|vulnerability|image|text"
+
+[[rule]]
+id = "flow-logs"
+reason = "Turns on, changes or stops network flow logs"
+controls = ["AU-2", "AU-12"]
+words = ["flow", "log|logging"]
+
+[[rule]]
+id = "audit-review"
+reason = "Reads or searches audit and event logs, which supports reviewing audit records"
+controls = ["AU-6"]
+words = ["trail|cloudtrail|actiontrail|audit|auditlog|accesslog|flowlog|logging|log", "@read"]
+not = "workflow|dataflow|catalog|billing|backup|metric|work|request|build|job|deployment|pipeline|live|media|audio|video|content|vulnerability|bds|binlog|slowlog|sql|query"
+
+[[rule]]
+id = "log-retention"
+reason = "Sets where logs are kept or for how long (retention, archive, export, sinks)"
+controls = ["AU-9", "AU-11"]
+words = ["log|logging|trail|audit", "retention|archive|export|sink|destination|bucket|storage|lock"]
+
+# ───────────────────────── Monitoring & incident response ─────────────────────────
+
+[[rule]]
+id = "monitoring"
+reason = "Creates or changes alarms, alerts, monitors or metrics used to watch the system"
+controls = ["SI-4"]
+words = ["alarm|alert|monitor|monitoring|metric|cloudwatch|watch|notification|insight", "@change"]
+not = "billing|budget|cost"
+
+[[rule]]
+id = "threat-detection"
+reason = "Manages threat detection or security findings (e.g. GuardDuty, Security Hub, Defender, Security Command Center)"
+controls = ["SI-4", "IR-4"]
+words = ["guardduty|securityhub|securitycenter|defender|sentinel|detector|finding|threat|cloudguard|scc|threatdetection"]
+not = "fraud|frauddetector|lookout|anomaly|dqm|vision"
+
+[[rule]]
+id = "alibaba-security-center"
+reason = "Handles security alerts, attacks or vulnerabilities in Alibaba Cloud Security Center"
+controls = ["SI-4", "IR-4"]
+words = ["alarm|alert|event|threat|attack|suspicious|incident|risk|vul|virus|intrusion"]
+services = "sas"
+providers = ["aliyun"]
+
+[[rule]]
+id = "vulnerability-scanning"
+reason = "Runs or manages vulnerability scans or scan results"
+controls = ["RA-5"]
+words = ["inspector|vulnerability|scan|scanner|scanning|cve"]
+not = "dynamodb|table|item|query|barcode"
+
+[[rule]]
+id = "incidents"
+reason = "Manages security incidents or incident response plans"
+controls = ["IR-4", "IR-5"]
+words = ["incident|responder|forensic|playbook|escalation"]
+
+# ───────────────────────── Configuration management ─────────────────────────
+
+[[rule]]
+id = "config-rules"
+reason = "Manages configuration rules, conformance or compliance evaluations that check settings"
+controls = ["CM-2", "CM-6"]
+words = ["config|configservice|conformance|compliance|guardrail|blueprint|baseline|benchmark", "@change"]
+services = "configservice|config|policy|policyinsights|blueprint|organizations|controltower|resourcemanager|securityhub|ssm|osmanagement|cloudguard"
+
+[[rule]]
+id = "inventory"
+reason = "Reads or manages the inventory of resources (asset inventory, resource graph, tags)"
+controls = ["CM-8"]
+words = ["inventory|asset|resourcegraph|assetinventory"]
+not = "graphql|neptune|catalog|media|digital|iot|sitewise"
+
+[[rule]]
+id = "tag-management"
+reason = "Manages resource tags across the account, which supports the component inventory"
+controls = ["CM-8"]
+words = ["tag|label|tagging|tagkey|tagvalue"]
+services = "resourcegroupstaggingapi|tag|resourcemanager|resourcegroups|resource|tags"
+
+[[rule]]
+id = "patching"
+reason = "Manages patches or patch baselines (flaw remediation)"
+controls = ["SI-2"]
+words = ["patch|patching|patchbaseline|patchdeployment|patchjob"]
+services = "ssm|osconfig|osmanagement|osmanagementhub|maintenance|update|automanage|vm|compute|fleetsoftwareupdate|oos|ecs"
+
+[[rule]]
+id = "images-baselines"
+reason = "Creates, copies or removes machine images or templates, i.e. the baseline a system is built from"
+controls = ["CM-2"]
+words = ["image|ami|launchtemplate|machineimage|imagebuilder", "create|copy|import|export|delete|deregister|register|build|update|deprecate"]
+not = "cdn|media|thumbnail|rekognition|visual|ocr|vision|sagemaker|ml|ai|signature|scan|repository|registry|container|ecr|acr|cr|artifact|elasticsearch|index|imagerecog|imagesearch|imageseg|imageenhan|imm|viapi|photo"
+
+[[rule]]
+id = "change-control"
+reason = "Deploys or releases changes through a pipeline or deployment tool"
+controls = ["CM-3"]
+words = ["deploy|deployment|release|rollout|pipeline|changeset|stackset|stack", "@change"]
+
+[[rule]]
+id = "org-policy"
+reason = "Sets organization-wide policy constraints that limit what can be configured or used"
+controls = ["CM-6", "CM-7"]
+words = ["policy|constraint|orgpolicy|scp|guardrail"]
+services = "org|organizations|orgpolicy|resourcemanager|managementgroup|controltower|resourcedirectory"
+not = "user|role|bucket|key|iam"
+
+# ───────────────────────── Keys, encryption & certificates ─────────────────────────
+
+[[rule]]
+id = "key-management"
+reason = "Creates, rotates, schedules deletion of, or changes access to cryptographic keys"
+controls = ["SC-12"]
+words = ["key|keyring|cryptokey|kms|hsm|keystore|keyversion|cryptokeyversion", "@change"]
+services = "kms|keyvault|cloudhsm|cloudhsmv2|key|keys|keyprotect|hsm|vault|kms|keymanagement"
+not = "secret|certificate|cert"
+
+[[rule]]
+id = "key-rotation"
+reason = "Rotates keys, secrets or credentials"
+controls = ["SC-12", "IA-5"]
+words = ["rotate|rotation"]
+
+[[rule]]
+id = "encryption-at-rest"
+reason = "Turns on or changes encryption of stored data (disks, buckets, databases)"
+controls = ["SC-28", "SC-13"]
+words = ["encrypt|encryption|sse|cmk|cmek|byok|tde|kmskey|encryptionkey|crypto"]
+not = "decrypt|transit|tls|ssl|certificate"
+
+[[rule]]
+id = "crypto-operations"
+reason = "Performs cryptographic operations (encrypt, decrypt, sign, verify)"
+controls = ["SC-13"]
+words = ["encrypt|decrypt|sign|verify|mac|hmac", "kms|hsm|keyvault|key|cryptokey|vault|cloudhsm"]
+
+[[rule]]
+id = "certificates"
+reason = "Issues, imports, renews or removes TLS/PKI certificates"
+controls = ["SC-17", "SC-8"]
+words = ["certificate|cert|acm|tls|ssl|pki"]
+not = "imagerecog|ocr|recognize|recog|evaluate|quality|document|idcard"
+
+[[rule]]
+id = "secrets"
+reason = "Stores, changes or removes secrets such as passwords and tokens"
+controls = ["IA-5", "SC-28"]
+words = ["secret|secretsmanager", "@change"]
+
+# ───────────────────────── Network & boundary protection ─────────────────────────
+
+[[rule]]
+id = "firewalls"
+reason = "Changes firewall, security group, network ACL or WAF rules that control traffic"
+controls = ["SC-7", "AC-4"]
+words = ["firewall|nsg|waf|wafv2|ingress|egress|networkacl|securitylist"]
+
+[[rule]]
+id = "security-groups"
+reason = "Changes security group or security list rules that control traffic"
+controls = ["SC-7", "AC-4"]
+words = ["security", "group|list|rule"]
+not = "center|hub|lake|contact|alert|insight|setting|assessment|pricing|solution|topic|incident|devops|va|config|membership|scan|sql"
+services = "ec2|network|vpc|ecs|compute|vcn|sl|vpcs|is"
+
+[[rule]]
+id = "network-boundary"
+reason = "Changes network boundaries: VPCs, subnets, routes, gateways, peering or private endpoints"
+controls = ["SC-7"]
+words = ["vpc|vnet|subnet|route|routetable|gateway|natgateway|nat|peering|transit|privatelink|privateendpoint|endpoint|interconnect", "@change"]
+not = "api|apigateway|graphql|sagemaker|media|iot|storagegateway|dynamodb|elasticache|cdn|mq|appmesh|servicemesh|spec|scale|size|sku|tier|mse|payment|sms|email|mail|ses|voice|chime"
+
+[[rule]]
+id = "encrypted-transport"
+reason = "Sets up VPN or encrypted tunnels for data in transit"
+controls = ["SC-8", "SC-7"]
+words = ["vpn|ipsec|vpngateway|tunnel"]
+not = "session|ssh"
+
+[[rule]]
+id = "dns"
+reason = "Changes DNS zones or records (secure name resolution)"
+controls = ["SC-20"]
+words = ["dns|route53|zone|recordset|record|alidns|hostedzone", "@change"]
+services = "route53|dns|alidns|network|privatedns|route53resolver|domain|sl"
+
+[[rule]]
+id = "ddos"
+reason = "Manages denial-of-service protection"
+controls = ["SC-5"]
+words = ["shield|ddos|armor|antiddos|ddoscoo|ddosprotection"]
+
+# ───────────────────────── Backup & recovery ─────────────────────────
+
+[[rule]]
+id = "backups"
+reason = "Creates, copies or removes backups or snapshots"
+controls = ["CP-9"]
+words = ["backup|snapshot|recoverypoint|backupplan|backupvault", "@change|copy|take"]
+
+[[rule]]
+id = "restore"
+reason = "Restores or recovers a system or data from a backup or failure"
+controls = ["CP-10"]
+words = ["restore|recover|recovery|failover|rollback|undelete"]
+not = "password|account|mfa"
+
+[[rule]]
+id = "replication"
+reason = "Replicates data or systems to another location (alternate storage or processing site)"
+controls = ["CP-6", "CP-7"]
+words = ["replication|replica|replicate|georeplication|crossregion|disasterrecovery|siterecovery|standby"]
+not = "ess|scaling|autoscaling|mgn|migration|dms|dts"
+
+[[rule]]
+id = "retention-immutability"
+reason = "Sets versioning, object lock, retention or legal hold that protects data from deletion or change"
+controls = ["SI-12", "AU-9"]
+words = ["versioning|objectlock|lock|immutability|immutable|legalhold|hold|worm|retention", "bucket|object|blob|container|storage|s3|s3api|oss|os|vault|backup|log"]
+not = "lease|key|mutex|state|terraform|stack|deployment|session|table"
+
+# ───────────────────────── Software integrity ─────────────────────────
+
+[[rule]]
+id = "software-integrity"
+reason = "Signs or verifies software and container images (provenance, attestations, signatures)"
+controls = ["SI-7", "SR-4"]
+words = ["signer|signing|signature|attestation|attestor|provenance|binaryauthorization|sbom|notation|cosign"]
+not = "cdn|cloudapi|api|url|cookie|request|email|mail|saml"

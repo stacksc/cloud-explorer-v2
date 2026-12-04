@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+*.db
+*.db.tmp
+node_modules/
+web/dist/
+
+# Secrets: never commit. Use environment variables (see .env.example).
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Generated semantic index and downloaded model (rebuild with data/build_embeddings.py)
+data/embeddings*.npy
+data/embeddings_meta.json
+data/models/
+*.tsbuildinfo
+.pytest_cache/

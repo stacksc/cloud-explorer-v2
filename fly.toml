@@ -1,0 +1,28 @@
+# Fly.io config. Change `app` to a unique name (or let `fly launch --no-deploy` pick one).
+app = "cloud-explorer-change-me"
+primary_region = "iad"   # pick one near your users: fly platform regions
+
+[build]
+  dockerfile = "Dockerfile"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Stop the machine when idle and start it on the next request: you pay only while it runs.
+  # First request after idle waits a few seconds for the machine plus ~1 s for Ask to load.
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [[http_service.checks]]
+    grace_period = "30s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/api/health"
+
+# Ask needs ~550 MB once loaded, so 1 GB (256 MB machines would run out of memory).
+[[vm]]
+  cpu_kind = "shared"
+  cpus = 1
+  memory = "1gb"
