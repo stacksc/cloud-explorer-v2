@@ -1,5 +1,6 @@
+import { Select } from "../components/Select";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, ExternalLink, Filter, ShieldCheck } from "lucide-react";
+import { ChevronDown, ChevronRight, ExternalLink, Filter, ShieldCheck } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 
@@ -72,19 +73,13 @@ export function ControlsPage() {
           <Filter className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-zinc-400" />
           <input value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by id, title or text…" className="input pl-9" />
         </div>
-        <select
+        <Select
           value={family ?? ""}
-          onChange={(e) => setFamily(e.target.value || null)}
-          className="input w-full max-w-xs cursor-pointer"
-          aria-label="Control family"
-        >
-          <option value="">All families</option>
-          {families.map(([f, n]) => (
-            <option key={f} value={f}>
-              {f} ({n})
-            </option>
-          ))}
-        </select>
+          onChange={(v) => setFamily(v || null)}
+          label="Control family"
+          className="w-full max-w-xs"
+          options={[{ value: "", label: "All families" }, ...families.map(([f, n]) => ({ value: f, label: `${f} (${n})` }))]}
+        />
       </div>
 
       {isLoading && (
@@ -221,7 +216,10 @@ export function ControlPage() {
             <p className="leading-relaxed whitespace-pre-line text-zinc-700 dark:text-zinc-300">{data.description}</p>
             {data.guidance && (
               <details className="mt-4 group">
-                <summary className="cursor-pointer text-sm font-medium text-sky-600 dark:text-sky-400">Discussion (NIST guidance)</summary>
+                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-sky-600 select-none dark:text-sky-400 [&::-webkit-details-marker]:hidden">
+                  <ChevronDown className="size-4 -rotate-90 transition group-open:rotate-0" />
+                  Discussion (NIST guidance)
+                </summary>
                 <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{data.guidance}</p>
               </details>
             )}

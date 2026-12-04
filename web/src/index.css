@@ -12,6 +12,15 @@
     @apply bg-white text-zinc-900 antialiased dark:bg-zinc-950 dark:text-zinc-100;
     font-feature-settings: "cv11", "ss01";
   }
+  html {
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  input[type="search"]::-webkit-search-cancel-button {
+    appearance: none;
+  }
   ::selection {
     @apply bg-sky-500/25;
   }
