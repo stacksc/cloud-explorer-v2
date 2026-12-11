@@ -8,9 +8,11 @@
     <script>
       try {
         const t = localStorage.getItem("theme");
-        if (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches))
-          document.documentElement.classList.add("dark");
-      } catch {}
+        // Dark by default; only a visitor who picked light (theme toggle) gets light.
+        if (t !== "light") document.documentElement.classList.add("dark");
+      } catch {
+        document.documentElement.classList.add("dark");
+      }
     </script>
   </head>
   <body>

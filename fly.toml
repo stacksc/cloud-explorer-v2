@@ -1,6 +1,6 @@
-# Fly.io config. Change `app` to a unique name (or let `fly launch --no-deploy` pick one).
-app = "cloud-explorer-change-me"
-primary_region = "iad"   # pick one near your users: fly platform regions
+# Fly.io config for https://cloudexplorer.fly.dev
+app = "cloudexplorer"
+primary_region = "ord"   # Chicago; list others with: fly platform regions
 
 [build]
   dockerfile = "Dockerfile"

@@ -45,6 +45,14 @@ export function Layout() {
 
   return (
     <div className="min-h-screen">
+      <div role="navigation" aria-label="Collect &amp; Crawl" className="border-b border-zinc-200/80 bg-zinc-100 text-xs dark:border-white/5 dark:bg-black/40">
+        <div className="mx-auto flex h-8 max-w-[1600px] items-center justify-between gap-4 px-4">
+          <a className="text-zinc-600 transition hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white" href="https://collectandcrawl.cloud">
+            ← Collect &amp; Crawl home
+          </a>
+          <span className="hidden text-zinc-500 sm:inline">Cloud Explorer is part of Collect &amp; Crawl: free tools for hobbies and curiosity</span>
+        </div>
+      </div>
       <header className="sticky top-0 z-30 border-b border-zinc-200/80 bg-white/80 backdrop-blur-xl dark:border-zinc-800/80 dark:bg-zinc-950/75">
         <div className="mx-auto flex h-14 max-w-[1600px] items-center gap-3 px-4">
           {provider && (
