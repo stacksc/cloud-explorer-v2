@@ -457,6 +457,10 @@ def _summarize(mode, cc, best, providers, controls, topic) -> str:
 
 
 # ───────────── Frontend (built web/dist), registered last so /api wins ─────────────
+_ASSET_CACHE = {"Cache-Control": "public, max-age=31536000, immutable"}
+_PAGE_CACHE = {"Cache-Control": "no-cache"}  # may be stored, but must be checked with the server before each use (a cheap 304 when unchanged)
+
+
 @app.get("/{full_path:path}", include_in_schema=False)
 def spa(full_path: str):
     if full_path.startswith("api/"):
@@ -466,5 +470,7 @@ def spa(full_path: str):
         return RedirectResponse("/docs")
     candidate = (WEB_DIST / full_path).resolve()
     if full_path and candidate.is_file() and WEB_DIST.resolve() in candidate.parents:
-        return FileResponse(candidate)
-    return FileResponse(index)
+        # Vite names files under /assets by content hash, so they never change and can be kept for a year. Everything else
+        # (the page itself, icons) must be re-checked every time, or a visitor can keep seeing an old copy of the app after a deploy.
+        return FileResponse(candidate, headers=_ASSET_CACHE if full_path.startswith("assets/") else _PAGE_CACHE)
+    return FileResponse(index, headers=_PAGE_CACHE)

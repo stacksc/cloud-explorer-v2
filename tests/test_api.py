@@ -197,3 +197,18 @@ def test_ask_new_question_is_not_treated_as_follow_up():
     a = _ask("store a secret")
     b = _ask("create a kubernetes cluster", a)
     assert b["interpreted_as"] is None and "aws eks create-cluster" in {x["full_command"] for x in b["best"]}
+
+
+def test_app_page_is_rechecked_but_hashed_assets_are_kept(tmp_path, monkeypatch):
+    """The page must be re-checked on every visit (or a stale copy hides new features after a deploy); hashed files may be cached for good."""
+    import api.main as m
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>x</title>")
+    (tmp_path / "assets" / "index-abc123.js").write_text("console.log(1)")
+    (tmp_path / "favicon.svg").write_text("<svg/>")
+    monkeypatch.setattr(m, "WEB_DIST", tmp_path)
+    c = TestClient(m.app)
+    assert c.get("/").headers["cache-control"] == "no-cache"
+    assert c.get("/aws/s3/cp").headers["cache-control"] == "no-cache"  # an app route serves the same page
+    assert c.get("/favicon.svg").headers["cache-control"] == "no-cache"
+    assert "immutable" in c.get("/assets/index-abc123.js").headers["cache-control"]
