@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import {
-  Check, ChevronDown, ChevronRight, ExternalLink, Filter, FolderTree, Info, ShieldCheck, Sparkles, SquareTerminal, Terminal, X,
+  Check, ChevronDown, ChevronRight, ExternalLink, Filter, Info, ShieldCheck, Sparkles, SquareTerminal, Terminal, X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
@@ -8,6 +8,7 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Badge, CopyButton, EmptyState, Highlight, ProviderChip, ProviderMark, Skeleton } from "../components/ui";
 import { api, ApiError, commandHref, type CommandDetail, type ControlMapping, type Option } from "../lib/api";
 import { fmt } from "../lib/hooks";
+import { commandIcon } from "../lib/icons";
 import { meta, PROVIDER_META } from "../lib/providers";
 import { NotFound } from "./NotFound";
 
@@ -208,7 +209,7 @@ function GroupView({ cmd }: { cmd: CommandDetail }) {
             {groups.map((s) => (
               <Link key={s.id} to={commandHref(s.provider, s.path)} className="card card-hover group flex flex-col p-4">
                 <div className="flex items-center gap-2">
-                  <FolderTree className="size-4 shrink-0 text-zinc-400 transition group-hover:text-sky-500" />
+                  <NodeIcon name={s.name} isGroup provider={s.provider} />
                   <span className="truncate font-mono text-[13.5px] font-medium">
                     <Highlight text={s.name} query={filter} />
                   </span>
@@ -230,8 +231,11 @@ function GroupView({ cmd }: { cmd: CommandDetail }) {
                 to={commandHref(s.provider, s.path)}
                 className="group flex items-baseline gap-4 px-4 py-3 transition hover:bg-zinc-50 dark:hover:bg-zinc-800/40"
               >
-                <span className="w-56 shrink-0 truncate font-mono text-[13px] font-medium text-sky-700 group-hover:underline sm:w-64 dark:text-sky-400">
-                  <Highlight text={s.name} query={filter} />
+                <span className="flex w-56 shrink-0 items-center gap-2.5 self-center sm:w-64">
+                  <NodeIcon name={s.name} isGroup={false} provider={s.provider} />
+                  <span className="truncate font-mono text-[13px] font-medium text-sky-700 group-hover:underline dark:text-sky-400">
+                    <Highlight text={s.name} query={filter} />
+                  </span>
                 </span>
                 <span className="line-clamp-1 min-w-0 flex-1 text-sm text-zinc-500">
                   {s.description || <span className="italic opacity-60">No description</span>}
@@ -249,6 +253,21 @@ function GroupView({ cmd }: { cmd: CommandDetail }) {
         </div>
       )}
     </>
+  );
+}
+
+/** Small tinted tile that says what a node is about (storage, network, …) or what a command does (list, create, …). */
+function NodeIcon({ name, isGroup, provider }: { name: string; isGroup: boolean; provider: string }) {
+  const Icon = commandIcon(name, isGroup);
+  const color = meta(provider).color;
+  return (
+    <span
+      className="grid size-6 shrink-0 place-items-center rounded-md"
+      style={{ backgroundColor: `${color}22`, color }}
+      aria-hidden
+    >
+      <Icon className="size-3.5" />
+    </span>
   );
 }
 
