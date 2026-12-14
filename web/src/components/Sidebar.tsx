@@ -34,11 +34,11 @@ export function Sidebar({ provider }: { provider: string }) {
             value={filter}
             onChange={(e) => setFilter(e.target.value)}
             placeholder={data ? `Filter ${data.length} entries` : "Filter…"}
-            className="input py-1.5 pl-8 text-[13px]"
+            className="input py-2 pl-8 text-[15px]"
           />
         </div>
       </div>
-      <nav className="scroll-thin flex-1 overflow-y-auto p-2 text-[13px]">
+      <nav className="scroll-thin flex-1 overflow-y-auto p-2 text-[15px]">
         {isLoading &&
           Array.from({ length: 14 }).map((_, i) => (
             <div key={i} className="mx-2 my-2 h-3.5 animate-pulse rounded bg-zinc-200/70 dark:bg-zinc-800/70" style={{ width: `${45 + ((i * 37) % 45)}%` }} />
@@ -101,11 +101,11 @@ function TreeNode({ node, activePath, depth }: { node: CommandSummary; activePat
           ref={ref}
           to={commandHref(node.provider, node.path)}
           onClick={() => node.is_group && setOpen(true)}
-          className={`flex min-w-0 flex-1 items-center gap-2 py-1 pr-2 font-mono text-[12.5px] ${isActive ? "font-semibold" : ""}`}
+          className={`flex min-w-0 flex-1 items-center gap-2 py-1.5 pr-2 font-mono text-[14.5px] ${isActive ? "font-semibold" : ""}`}
         >
           <span className="truncate">{node.name}</span>
           {node.is_group && (
-            <span className="ml-auto shrink-0 text-[10.5px] text-zinc-400 tabular-nums opacity-0 transition group-hover:opacity-100">
+            <span className="ml-auto shrink-0 text-xs text-zinc-400 tabular-nums opacity-0 transition group-hover:opacity-100">
               {node.child_count}
             </span>
           )}

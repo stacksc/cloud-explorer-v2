@@ -125,7 +125,7 @@ export function Layout() {
 
       <div className="mx-auto flex max-w-[1600px]">
         {provider && (
-          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-72 shrink-0 border-r border-zinc-200/80 lg:block dark:border-zinc-800/80">
+          <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-80 shrink-0 border-r border-zinc-200/80 lg:block dark:border-zinc-800/80">
             <Sidebar provider={provider} />
           </aside>
         )}
