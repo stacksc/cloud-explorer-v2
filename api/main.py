@@ -292,7 +292,7 @@ def ask(
     ctx_topic: str | None = Query(None, max_length=300, description="previous answer's topic, for follow-ups"),
     ctx_commands: str | None = Query(None, max_length=2000, description="previous answer's commands, ';'-separated"),
     ctx_providers: str | None = Query(None, max_length=100),
-    ctx_mode: str | None = Query(None, pattern="^(task|controls)$"),
+    ctx_mode: str | None = Query(None, pattern="^(task|controls|control)$"),
 ):
     """Answer "how do I …" questions with the best-matching command in each cloud, "which NIST controls map to
     <command>?" questions with that command's mapped controls, and short follow-ups ("what about azure?",
@@ -306,6 +306,23 @@ def ask(
     INDEX.load(DB_PATH)
     text, providers, control_ids = parse_question(q)
     control_intent = has_control_intent(q)
+
+    # "Which commands map to AC-12?" — the reverse direction: list the commands mapped to that control.
+    named = find_command_mention(q)
+    if named is not None:
+        with db() as conn:
+            named = _resolve_command(conn, *named)
+    if control_ids and control_intent and named is None:
+        detail = control(control_ids[0], providers[0] if len(providers) == 1 else None, 30)
+        where = f" in {CLOUD_LABELS[providers[0]]}" if len(providers) == 1 else ""
+        if detail.commands:
+            summary = (f"{detail.id} ({detail.title}) has {detail.command_count:,} mapped command"
+                       f"{'s' if detail.command_count != 1 else ''}{' across clouds' if not where else ''}"
+                       f"; the best matches{where} are below.")
+        else:
+            summary = f"No commands are mapped to {detail.id} ({detail.title}){where}."
+        return AskResponse(question=q, search_text=q, providers=providers, best=[], related=[], controls=[],
+                           control_commands=detail, mode="control", topic=q, summary=summary)
 
     # "Which NIST control maps to aws s3 cp?" — a literal command in the question.
     interpreted = None

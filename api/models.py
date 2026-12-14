@@ -133,6 +133,7 @@ class AskResponse(BaseModel):
     related: list[AskHit]
     controls: list[ControlBrief]
     command_controls: CommandControls | None = None
+    control_commands: ControlFull | None = None  # set for "which commands map to AC-2?"
     mode: str = "task"                 # "task" (find commands) | "controls" (controls for a command)
     topic: str = ""                    # what was searched, for follow-up questions
     summary: str = ""                  # one plain-language sentence built from the results

@@ -14,6 +14,7 @@ const SUGGESTIONS = [
   "give a user access to a resource",
   "take a snapshot of a disk in azure",
   "what NIST controls map to aws iam create-user",
+  "what commands in az map to AC-12",
 ];
 
 const FOLLOW_UPS = ["what about in azure?", "which NIST controls apply to that?", "and in gcp?"];
@@ -215,6 +216,7 @@ export function AskPanel({ open, onClose }: { open: boolean; onClose: () => void
 
 function Answer({ data, onNavigate }: { data: AskResponse; onNavigate: () => void }) {
   const [showRelated, setShowRelated] = useState(false);
+  if (data.control_commands) return <ControlCommands data={data} onNavigate={onNavigate} />;
   if (!data.best.length && !data.related.length && !data.command_controls) {
     return <p className="text-sm text-zinc-500">No close matches. Try describing the task with different words.</p>;
   }
@@ -304,6 +306,50 @@ function HitRow({ h, onNavigate, compact = false, hideStrength = false }: { h: A
         </span>
       )}
       <CopyButton text={h.full_command} className="-my-1 shrink-0 opacity-0 transition group-hover:opacity-100 focus:opacity-100" />
+    </div>
+  );
+}
+
+function ControlCommands({ data, onNavigate }: { data: AskResponse; onNavigate: () => void }) {
+  const c = data.control_commands!;
+  return (
+    <div className="space-y-3">
+      {data.summary && <p className="text-sm leading-relaxed text-zinc-800 dark:text-zinc-200">{data.summary}</p>}
+      <div className="flex flex-wrap items-center gap-2">
+        <Link
+          to={`/controls/${c.id}`}
+          onClick={onNavigate}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1 text-xs hover:bg-zinc-50 dark:border-zinc-800 dark:hover:bg-zinc-900"
+        >
+          <ShieldCheck className="size-3.5 text-sky-500" />
+          <span className="font-mono font-semibold">{c.id}</span>
+          <span className="text-zinc-500">{c.title}</span>
+        </Link>
+        {Object.entries(c.provider_counts).map(([p, n]) => (
+          <span key={p} className="text-[11px] text-zinc-500">
+            {meta(p).label} {n.toLocaleString()}
+          </span>
+        ))}
+      </div>
+      {c.commands.length > 0 && (
+        <div className="card divide-y divide-zinc-100 overflow-hidden dark:divide-zinc-800/80">
+          {c.commands.map((h) => (
+            <div key={h.id} className="group flex items-start gap-3 px-3 py-2.5 hover:bg-zinc-50 dark:hover:bg-zinc-800/40">
+              <ProviderMark id={h.provider} size="sm" />
+              <Link to={commandHref(h.provider, h.path)} onClick={onNavigate} className="min-w-0 flex-1">
+                <p className="font-mono text-[12.5px] font-medium break-words group-hover:text-sky-600 dark:group-hover:text-sky-400">
+                  {h.full_command}
+                </p>
+                {h.description && <p className="mt-0.5 line-clamp-2 text-xs text-zinc-500">{h.description}</p>}
+              </Link>
+              <CopyButton text={h.full_command} className="-my-1 shrink-0 opacity-0 transition group-hover:opacity-100 focus:opacity-100" />
+            </div>
+          ))}
+        </div>
+      )}
+      <Link to={`/controls/${c.id}`} onClick={onNavigate} className="inline-block text-xs font-medium text-sky-600 hover:underline dark:text-sky-400">
+        See all {c.id} commands and the control statement →
+      </Link>
     </div>
   );
 }

@@ -86,7 +86,8 @@ export interface AskResponse {
   best: AskHit[];
   related: AskHit[];
   controls: { id: string; title: string; family: string; nist_url: string; withdrawn: boolean; similarity: number | null }[];
-  mode: "task" | "controls";
+  mode: "task" | "controls" | "control";
+  control_commands: ControlFull | null;
   topic: string;
   summary: string;
   interpreted_as: string | null;
