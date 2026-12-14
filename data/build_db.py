@@ -12,11 +12,14 @@ from __future__ import annotations
 
 import argparse
 import gzip
+import sys
 import json
 import re
 import sqlite3
 import time
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).parent))
 
 PROVIDERS = {
     "aws": "Amazon Web Services",
@@ -95,7 +98,7 @@ def clean_text(s) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
 
-def parse_option(key: str, raw) -> dict:
+def parse_option(key: str, raw, fix=lambda s: s) -> dict:
     """Normalize option entries; e.g. az '--lock-type -t [Required]', gcloud '--project,'."""
     raw = raw if isinstance(raw, dict) else {}
     label = raw.get("name") or key
@@ -109,20 +112,21 @@ def parse_option(key: str, raw) -> dict:
         "aliases": " ".join(dict.fromkeys(aliases)),
         "type": (raw.get("type") or None),
         "required": int(required),
-        "help": clean_text(raw.get("help")),
+        "help": fix(clean_text(raw.get("help"))),
     }
 
 
 AZ_PREFIX_RE = re.compile(r"^Command\s+az\b[^:]*:\s*")
 
 
-def node_description(node: dict) -> str:
-    return AZ_PREFIX_RE.sub("", clean_text(node.get("help") or node.get("description")))
+def node_description(node: dict, fix=lambda s: s) -> str:
+    return AZ_PREFIX_RE.sub("", fix(clean_text(node.get("help") or node.get("description"))))
 
 
 class Builder:
-    def __init__(self, db: sqlite3.Connection):
+    def __init__(self, db: sqlite3.Connection, fixers: dict | None = None):
         self.db = db
+        self.fixers = fixers or {}   # per-provider text repair, see repair_text.py
         self.next_id = 1
 
     def load_provider(self, provider: str, tree_path: Path, mapping_path: Path | None):
@@ -136,7 +140,8 @@ class Builder:
             with gzip.open(mapping_path, "rt", encoding="utf-8") as f:
                 mapping = json.load(f)
 
-        root_desc = node_description(root)
+        fix = self.fixers.get(provider, lambda s: s)
+        root_desc = node_description(root, fix)
         cmd_ids: dict[str, int] = {}
         cmd_rows, opt_rows, fts_rows = [], [], []
 
@@ -145,7 +150,7 @@ class Builder:
             cid = self.next_id
             self.next_id += 1
             path_str = " ".join(path)
-            desc = node_description(node)
+            desc = node_description(node, fix)
             if not desc and not subs:
                 m = mapping.get(f"{provider}:{path_str}")
                 if m and clean_text(m.get("description")) != root_desc:
@@ -153,7 +158,7 @@ class Builder:
             seen = set()
             opts = []
             for k, v in (node.get("options") or {}).items():
-                o = parse_option(k, v)
+                o = parse_option(k, v, fix)
                 if o["name"] in seen:
                     continue
                 seen.add(o["name"])
@@ -218,7 +223,11 @@ def main():
     tmp.unlink(missing_ok=True)
     db = sqlite3.connect(tmp)
     db.executescript(SCHEMA)
-    b = Builder(db)
+    fixers = {}
+    if any((args.src / n).exists() for n in ("az.json.gz", "az.json")):
+        from repair_text import AzureTextFixer      # Azure's source text lost " d", " e", " i", " q", " r", " u", " R"
+        fixers["az"] = AzureTextFixer.from_sources(args.src)
+    b = Builder(db, fixers)
     print(f"Building {args.out} from {args.src}")
     for provider in PROVIDERS:
         tree = next((t for t in (args.src / f"{provider}.json.gz", args.src / f"{provider}.json") if t.exists()),

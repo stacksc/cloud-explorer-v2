@@ -172,7 +172,7 @@ export function ControlPage() {
         <span className="font-mono text-zinc-900 dark:text-zinc-100">{data.id}</span>
       </nav>
 
-      <header className="flex flex-wrap items-start gap-4">
+      <header className="card flex flex-wrap items-start gap-4 p-5">
         <span className="rounded-xl bg-zinc-900 px-3 py-2 font-mono text-lg font-bold text-white dark:bg-zinc-100 dark:text-zinc-900">
           {data.id}
         </span>
@@ -217,23 +217,28 @@ export function ControlPage() {
         ) : (
           <>
             <Statement text={data.description} />
-            {data.guidance && (
-              <details className="mt-4 group">
-                <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-sky-600 select-none dark:text-sky-400 [&::-webkit-details-marker]:hidden">
-                  <ChevronDown className="size-4 -rotate-90 transition group-open:rotate-0" />
-                  Discussion (NIST guidance)
-                </summary>
-                <div className="mt-2 max-w-prose space-y-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  {data.guidance.split(/\n+/).map((para, i) => (
-                    <p key={i}>{para}</p>
-                  ))}
-                </div>
-              </details>
-            )}
             <p className="mt-3 text-xs text-zinc-400">Source: NIST SP 800-53 Rev. 5.2.0, official OSCAL catalog.</p>
           </>
         )}
       </section>
+
+      {data.guidance && !data.withdrawn && (
+        <section className="card mt-6 p-5">
+          <details open className="group">
+            <summary className="flex cursor-pointer list-none items-center gap-1.5 text-xs font-semibold tracking-wider text-zinc-500 uppercase select-none [&::-webkit-details-marker]:hidden">
+              <ChevronDown className="size-4 -rotate-90 transition group-open:rotate-0" />
+              Discussion (NIST guidance)
+            </summary>
+            <div className="mt-3 max-w-prose space-y-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+              {data.guidance.split(/\n+/).map((para, i) => (
+                <p key={i}>
+                  <Guidance text={para} />
+                </p>
+              ))}
+            </div>
+          </details>
+        </section>
+      )}
 
       {data.command_count > 0 && (
       <section className="mt-8">
@@ -328,6 +333,25 @@ export function ControlPage() {
         </section>
       )}
     </div>
+  );
+}
+
+/** NIST guidance text mentions other controls as "[MP-5](#mp-5)"; show them as links to those controls. */
+function Guidance({ text }: { text: string }) {
+  const parts = text.split(/(\[[A-Za-z]{2}-\d+(?:\(\d+\))?\]\(#[^)]*\))/);
+  return (
+    <>
+      {parts.map((part, i) => {
+        const m = part.match(/^\[([A-Za-z]{2}-\d+)(\(\d+\))?\]\(#[^)]*\)$/);
+        if (!m) return part;
+        return (
+          <Link key={i} to={`/controls/${m[1].toUpperCase()}`} className="font-mono font-medium text-sky-600 hover:underline dark:text-sky-400">
+            {m[1].toUpperCase()}
+            {m[2] ?? ""}
+          </Link>
+        );
+      })}
+    </>
   );
 }
 
