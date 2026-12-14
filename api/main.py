@@ -20,7 +20,7 @@ from api.models import (
     ControlFull, ControlMapping, MappedControl, Option, Provider, SearchHit, SearchResults,
 )
 from api.semantic import (
-    FOLLOWUP_RE, GENERIC_WORDS, INDEX, find_command_mention, has_control_intent, parse_question, tokens,
+    CONTROL_ID_RE, FOLLOWUP_RE, GENERIC_WORDS, INDEX, find_command_mention, has_control_intent, parse_question, tokens,
 )
 
 CLOUD_LABELS = {"aws": "AWS", "az": "Azure", "gcloud": "Google Cloud", "oci": "Oracle Cloud",
@@ -312,7 +312,10 @@ def ask(
     if named is not None:
         with db() as conn:
             named = _resolve_command(conn, *named)
-    if control_ids and control_intent and named is None:
+    bare = not [t for t in tokens(CONTROL_ID_RE.sub(" ", text)) if t not in GENERIC_WORDS]  # "what about AC-3"
+    if control_ids and named is None and (control_intent or bare or ctx_mode == "control"):
+        if not providers and ctx_mode == "control" and ctx_providers:
+            providers = [p for p in ctx_providers.split(",") if p in CLOUD_LABELS]
         detail = control(control_ids[0], providers[0] if len(providers) == 1 else None, 30)
         where = f" in {CLOUD_LABELS[providers[0]]}" if len(providers) == 1 else ""
         if detail.commands:

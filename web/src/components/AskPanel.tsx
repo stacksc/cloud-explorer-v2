@@ -267,7 +267,9 @@ function Answer({ data, onNavigate }: { data: AskResponse; onNavigate: () => voi
 
       {data.controls.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">Related NIST controls</p>
+          <p className="mb-2 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+            {data.controls.some((c) => c.similarity != null) ? "NIST controls that match your question" : "NIST controls"}
+          </p>
           <div className="flex flex-wrap gap-2">
             {data.controls.map((c) => (
               <Link
