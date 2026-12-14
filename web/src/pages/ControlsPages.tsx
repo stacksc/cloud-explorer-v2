@@ -119,7 +119,9 @@ export function ControlsPage() {
                 ) : (
                   <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-zinc-500">{c.description}</p>
                 )}
-                <p className="mt-auto pt-3 text-xs text-zinc-400 tabular-nums">{fmt(c.command_count)} mapped commands</p>
+                <p className="mt-auto pt-3 text-xs text-zinc-400 tabular-nums">
+                  {c.command_count ? `${fmt(c.command_count)} mapped ${c.command_count === 1 ? "command" : "commands"}` : "No mapped commands"}
+                </p>
               </Link>
             ))}
           </div>
@@ -177,7 +179,8 @@ export function ControlPage() {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-semibold tracking-tight sm:text-3xl">{data.title}</h1>
           <p className="mt-1 text-sm text-zinc-500">
-            {data.family} · NIST SP 800-53 Rev. 5 · {fmt(data.command_count)} mapped commands
+            {data.family} · NIST SP 800-53 Rev. 5 ·{" "}
+            {data.command_count ? `${fmt(data.command_count)} mapped ${data.command_count === 1 ? "command" : "commands"}` : "no mapped commands"}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -213,14 +216,18 @@ export function ControlPage() {
           </p>
         ) : (
           <>
-            <p className="leading-relaxed whitespace-pre-line text-zinc-700 dark:text-zinc-300">{data.description}</p>
+            <Statement text={data.description} />
             {data.guidance && (
               <details className="mt-4 group">
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium text-sky-600 select-none dark:text-sky-400 [&::-webkit-details-marker]:hidden">
                   <ChevronDown className="size-4 -rotate-90 transition group-open:rotate-0" />
                   Discussion (NIST guidance)
                 </summary>
-                <p className="mt-2 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">{data.guidance}</p>
+                <div className="mt-2 max-w-prose space-y-3 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
+                  {data.guidance.split(/\n+/).map((para, i) => (
+                    <p key={i}>{para}</p>
+                  ))}
+                </div>
               </details>
             )}
             <p className="mt-3 text-xs text-zinc-400">Source: NIST SP 800-53 Rev. 5.2.0, official OSCAL catalog.</p>
@@ -228,6 +235,7 @@ export function ControlPage() {
         )}
       </section>
 
+      {data.command_count > 0 && (
       <section className="mt-8">
         <h2 className="mb-3 text-xs font-semibold tracking-wider text-zinc-500 uppercase">Coverage by cloud</h2>
         <div className="card space-y-2.5 p-5">
@@ -255,6 +263,7 @@ export function ControlPage() {
           ))}
         </div>
       </section>
+      )}
 
       <section className="mt-8">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -318,6 +327,52 @@ export function ControlPage() {
           </div>
         </section>
       )}
+    </div>
+  );
+}
+
+/** Renders OSCAL statement text with its a./1./(a) structure indented and [Assignment: …] parameters set off as chips. */
+function Statement({ text }: { text: string }) {
+  const levelOf = (line: string): { level: number; marker: string; rest: string } => {
+    const rules: [RegExp, number][] = [
+      [/^([a-z]{1,2}\.)\s+/, 0],
+      [/^(\d+\.)\s+/, 1],
+      [/^(\([a-z]{1,2}\))\s+/, 2],
+      [/^(\(\d+\))\s+/, 3],
+    ];
+    for (const [re, level] of rules) {
+      const m = line.match(re);
+      if (m) return { level, marker: m[1], rest: line.slice(m[0].length) };
+    }
+    return { level: 0, marker: "", rest: line };
+  };
+  const chips = (t: string) =>
+    t.split(/(\[(?:Assignment|Selection)[^\]]*\])/).map((part, i) =>
+      i % 2 ? (
+        <span
+          key={i}
+          className="rounded bg-sky-500/10 px-1 py-px text-[0.92em] text-sky-800 dark:bg-sky-400/10 dark:text-sky-300"
+        >
+          {part}
+        </span>
+      ) : (
+        part
+      ),
+    );
+  return (
+    <div className="max-w-prose space-y-2 leading-relaxed text-zinc-700 dark:text-zinc-300">
+      {text
+        .split("\n")
+        .filter((l) => l.trim())
+        .map((line, i) => {
+          const { level, marker, rest } = levelOf(line.trim());
+          return (
+            <div key={i} className="flex gap-2" style={{ paddingLeft: `${level * 1.25}rem` }}>
+              {marker && <span className="w-7 shrink-0 font-mono text-sm text-zinc-400">{marker}</span>}
+              <p>{chips(rest)}</p>
+            </div>
+          );
+        })}
     </div>
   );
 }

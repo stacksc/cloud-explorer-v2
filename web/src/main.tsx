@@ -12,7 +12,9 @@ import { CommandPage } from "./pages/CommandPage";
 import { ControlPage, ControlsPage } from "./pages/ControlsPages";
 import { HomePage } from "./pages/HomePage";
 import { HowItWorksPage } from "./pages/HowItWorksPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { NotFound } from "./pages/NotFound";
+import { SupportPage } from "./pages/SupportPage";
 import { SearchPage } from "./pages/SearchPage";
 import { ApiError } from "./lib/api";
 
@@ -35,6 +37,8 @@ const router = createBrowserRouter([
       { path: "/controls", element: <ControlsPage /> },
       { path: "/controls/:id", element: <ControlPage /> },
       { path: "/how-it-works", element: <HowItWorksPage /> },
+      { path: "/privacy", element: <PrivacyPage /> },
+      { path: "/support", element: <SupportPage /> },
       { path: "/:provider/*", element: <CommandPage /> },
       { path: "*", element: <NotFound /> },
     ],
